@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Verify - YouTube History Quick Remove</title>
+  <link rel="stylesheet" href="../content.css">
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #f1f1f1; margin: 0; padding: 24px; }
+    #contents { max-width: 720px; }
+    ytd-video-renderer { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #333; }
+    .row-title { flex: 1; }
+    ytd-menu-renderer { position: relative; display: flex; align-items: center; }
+    .menu button { background: transparent; color: inherit; border: none; font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
+    .menu button:hover { background: #333; }
+    ytd-menu-popup-renderer {
+      position: absolute; right: 0; top: 44px; min-width: 260px; background: #212121;
+      border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6); overflow: hidden; z-index: 10;
+    }
+    ytd-menu-popup-renderer[hidden] { display: none; }
+    ytd-menu-service-item-renderer, ytd-menu-navigation-item-renderer {
+      display: block; padding: 10px 16px; cursor: pointer; font-size: 14px;
+    }
+    ytd-menu-service-item-renderer:hover, ytd-menu-navigation-item-renderer:hover { background: #383838; }
+    tp-yt-paper-item { display: block; padding: 10px 16px; cursor: pointer; }
+    #results { margin-top: 24px; font-family: monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="contents"></div>
+  <div id="results"></div>
+
+  <script>
+    const ROWS = [
+      { title: "Video 1", id: "aaa", remove: "Elimina del historial de visualizaciones", tag: "ytd-menu-service-item-renderer", shape: "plain" },
+      { title: "Video 2", id: "bbb", remove: "Remove from watch history", tag: "ytd-menu-service-item-renderer", shape: "paper" },
+      { title: "Video 2 (again)", id: "bbb", remove: "Suprimeix de l'historial de visualitzacions", tag: "tp-yt-paper-item", shape: "icon" },
+    ];
+
+    const OVERFLOW = {
+      plain: `<div id="button-container"><button aria-label="Actions menu" aria-haspopup="true" aria-expanded="false">⋮</button></div>`,
+      paper: `<div id="button-container"><tp-yt-paper-icon-button aria-label="More actions" role="button"><button class="inner">⋮</button></tp-yt-paper-icon-button></div>`,
+      icon: `<div id="button-container"><yt-icon-button aria-label="More actions"><button class="inner">⋮</button></yt-icon-button></div>`,
+    };
+
+    const contents = document.getElementById("contents");
+    ROWS.forEach((data, index) => {
+      const row = document.createElement("ytd-video-renderer");
+      row.innerHTML = `
+        <div class="row-title">${data.title}</div>
+        <button aria-label="Show more" class="expand">…</button>
+        <ytd-menu-renderer>
+          ${OVERFLOW[data.shape]}
+          <ytd-menu-popup-renderer role="menu" hidden>
+            <ytd-menu-service-item-renderer role="menuitem">Save to playlist</ytd-menu-service-item-renderer>
+            <${data.tag} role="menuitem" id="remove-item-${index}">
+              <a href="#">${data.remove}</a>
+            </${data.tag}>
+            <ytd-menu-navigation-item-renderer role="menuitem">Share</ytd-menu-navigation-item-renderer>
+          </ytd-menu-popup-renderer>
+        </ytd-menu-renderer>`;
+      contents.appendChild(row);
+
+      const button = row.querySelector("#button-container [aria-label]");
+      const popup = row.querySelector("ytd-menu-popup-renderer");
+      const closeMenu = () => { popup.hidden = true; button.setAttribute("aria-expanded", "false"); };
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const willOpen = popup.hidden;
+        popup.hidden = !willOpen;
+        button.setAttribute("aria-expanded", String(willOpen));
+      });
+      popup.querySelectorAll("[role='menuitem']").forEach((item) => {
+        item.addEventListener("click", () => {
+          if (/(elimin|suprimeix|esborra|remove|delete).*(historial|history|visualitz)/i.test(item.textContent.trim())) {
+            window.__removed = (window.__removed || []).concat(item.id);
+            row.remove();
+          }
+          closeMenu();
+        });
+      });
+      document.addEventListener("click", (event) => {
+        if (!row.contains(event.target)) closeMenu();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeMenu();
+      });
+    });
+
+    history.pushState({}, "", "/feed/history");
+  </script>
+  <script src="../content.js"></script>
+  <script>
+    const results = [];
+    function check(name, condition) {
+      results.push((condition ? "PASS " : "FAIL ") + name);
+    }
+
+    async function run() {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const rows = () => Array.from(document.querySelectorAll("ytd-video-renderer"));
+      check("3 buttons injected", document.querySelectorAll(".yhr-remove-btn").length === 3);
+      check("button next to overflow", rows().every((row) => {
+        const overflow = row.querySelector("#button-container [aria-label]");
+        return overflow.nextElementSibling && overflow.nextElementSibling.classList.contains("yhr-remove-btn");
+      }));
+
+      const firstButton = document.querySelector(".yhr-remove-btn");
+      const firstRow = firstButton.closest("ytd-video-renderer");
+      document.documentElement.removeAttribute("dark");
+      firstRow.style.color = "#0f0f0f";
+      const lightColor = getComputedStyle(firstButton).color;
+      document.documentElement.setAttribute("dark", "");
+      firstRow.style.color = "#f1f1f1";
+      const darkColor = getComputedStyle(firstButton).color;
+      document.documentElement.removeAttribute("dark");
+      firstRow.style.color = "";
+      check("dark icon in light mode", lightColor === "rgb(15, 15, 15)");
+      check("light icon in dark mode", darkColor === "rgb(241, 241, 241)");
+
+      const second = rows()[1];
+      second.querySelector("#button-container [aria-label]").click();
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const openItem = second.querySelector("#remove-item-1");
+      check("menu item hidden on open", openItem.getAttribute("data-yhr-hidden") === "true");
+      check("hidden item not visible", openItem.getClientRects().length === 0);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      check("mark cleared on close", !openItem.hasAttribute("data-yhr-hidden"));
+
+      rows()[1].querySelector(".yhr-remove-btn").click();
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const titles = () => rows().map((row) => row.querySelector(".row-title").textContent);
+      check("row 2 removed", rows().length === 2 && !titles().includes("Video 2") && titles().includes("Video 2 (again)"));
+
+      rows()[0].querySelector(".yhr-remove-btn").click();
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      check("row 1 removed", rows().length === 1 && !rows().some((row) => row.textContent.includes("Video 1")));
+
+      rows()[0].querySelector(".yhr-remove-btn").click();
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      check("row 3 removed", rows().length === 0);
+      check("no duplicate buttons", document.querySelectorAll(".yhr-remove-btn").length === 0);
+
+      document.getElementById("results").textContent = results.join("\n");
+      window.__results = results;
+    }
+
+    run();
+  </script>
+</body>
+</html>

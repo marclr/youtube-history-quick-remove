@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture - YouTube History Quick Remove</title>
+  <link rel="stylesheet" href="../content.css">
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #f1f1f1; margin: 0; padding: 24px; }
+    #contents { max-width: 720px; }
+    ytd-video-renderer { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #333; }
+    .row-title { flex: 1; }
+    ytd-menu-renderer { position: relative; display: flex; align-items: center; }
+    .menu button { background: transparent; color: inherit; border: none; font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
+    .menu button:hover { background: #333; }
+    ytd-menu-popup-renderer {
+      position: absolute; right: 0; top: 44px; min-width: 260px; background: #212121;
+      border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6); overflow: hidden; z-index: 10;
+    }
+    ytd-menu-popup-renderer[hidden] { display: none; }
+    ytd-menu-service-item-renderer, ytd-menu-navigation-item-renderer {
+      display: block; padding: 10px 16px; cursor: pointer; font-size: 14px;
+    }
+    ytd-menu-service-item-renderer:hover, ytd-menu-navigation-item-renderer:hover { background: #383838; }
+    tp-yt-paper-item { display: block; padding: 10px 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="contents">
+    <ytd-video-renderer>
+      <div class="row-title">Example video 1</div>
+      <ytd-menu-renderer>
+        <div class="menu">
+          <button aria-label="Actions menu" aria-haspopup="true" aria-expanded="false">⋮</button>
+        </div>
+        <ytd-menu-popup-renderer role="menu" hidden>
+          <ytd-menu-service-item-renderer role="menuitem">Save to playlist</ytd-menu-service-item-renderer>
+          <ytd-menu-service-item-renderer role="menuitem" id="remove-item-1">Remove from watch history</ytd-menu-service-item-renderer>
+          <ytd-menu-navigation-item-renderer role="menuitem">Share</ytd-menu-navigation-item-renderer>
+        </ytd-menu-popup-renderer>
+      </ytd-menu-renderer>
+    </ytd-video-renderer>
+
+    <ytd-video-renderer>
+      <div class="row-title">Example video 2</div>
+      <ytd-menu-renderer>
+        <div class="menu">
+          <button aria-label="Actions menu" aria-haspopup="true" aria-expanded="false">⋮</button>
+        </div>
+        <ytd-menu-popup-renderer role="menu" hidden>
+          <ytd-menu-service-item-renderer role="menuitem">Save to playlist</ytd-menu-service-item-renderer>
+          <ytd-menu-service-item-renderer role="menuitem" id="remove-item-2">Remove from watch history</ytd-menu-service-item-renderer>
+          <ytd-menu-navigation-item-renderer role="menuitem">Share</ytd-menu-navigation-item-renderer>
+        </ytd-menu-popup-renderer>
+      </ytd-menu-renderer>
+    </ytd-video-renderer>
+
+    <ytd-video-renderer>
+      <div class="row-title">Example video 3</div>
+      <ytd-menu-renderer>
+        <div class="menu">
+          <button aria-label="Actions menu" aria-haspopup="true" aria-expanded="false">⋮</button>
+        </div>
+        <ytd-menu-popup-renderer role="menu" hidden>
+          <ytd-menu-service-item-renderer role="menuitem">Save to playlist</ytd-menu-service-item-renderer>
+          <tp-yt-paper-item role="menuitem" id="remove-item-3">Delete from watch history</tp-yt-paper-item>
+          <ytd-menu-navigation-item-renderer role="menuitem">Share</ytd-menu-navigation-item-renderer>
+        </ytd-menu-popup-renderer>
+      </ytd-menu-renderer>
+    </ytd-video-renderer>
+  </div>
+
+  <script>
+    document.querySelectorAll("ytd-video-renderer").forEach((row) => {
+      const button = row.querySelector(".menu button");
+      const popup = row.querySelector("ytd-menu-popup-renderer");
+      const overflow = row.querySelector("ytd-menu-renderer");
+
+      function closeMenu() {
+        popup.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+      }
+
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const willOpen = popup.hidden;
+        popup.hidden = !willOpen;
+        button.setAttribute("aria-expanded", String(willOpen));
+      });
+
+      popup.querySelectorAll("[role='menuitem']").forEach((item) => {
+        item.addEventListener("click", () => {
+          if (/remove.*history|delete.*history/i.test(item.textContent.trim())) {
+            console.log("Removed via fixture:", item.textContent.trim());
+            row.remove();
+          } else {
+            console.log("Other menu item clicked:", item.textContent.trim());
+          }
+          closeMenu();
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!overflow.contains(event.target)) closeMenu();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeMenu();
+      });
+    });
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,52 @@
+.yhr-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  margin-left: 4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  cursor: pointer;
+  opacity: 0.9;
+  vertical-align: middle;
+}
+
+html[dark] .yhr-remove-btn {
+  color: var(--yt-spec-text-primary, #f1f1f1);
+}
+
+.yhr-remove-btn:hover,
+.yhr-remove-btn:focus-visible {
+  background: rgba(128, 128, 128, 0.2);
+  opacity: 1;
+  outline: none;
+}
+
+.yhr-remove-btn:active {
+  background: rgba(128, 128, 128, 0.3);
+}
+
+.yhr-remove-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .yhr-remove-btn {
+    color: ButtonText;
+  }
+  .yhr-remove-btn svg {
+    fill: ButtonText;
+  }
+}
+
+[data-yhr-hidden="true"] {
+  display: none !important;
+}
